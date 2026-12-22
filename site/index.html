@@ -3,25 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<meta name="mobile-web-app-capable" content="yes">
 <title>e-reddit</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<style>
+body { max-width: 34em; margin: 0 auto; padding: 1em; background: #fff; color: #000; font: 19px/1.45 Georgia, serif; }
+a { color: #000; }
+li { margin-bottom: .6em; }
+</style>
 </head>
 <body>
-<div id="top"></div>
-<div id="stage"><div id="view"></div></div>
-<div id="bar">
-  <button id="back" type="button">Back</button>
-  <button id="prev" type="button" aria-label="Previous page">&#9664;</button>
-  <button id="count" type="button" aria-label="Go to page"></button>
-  <button id="next" type="button" aria-label="Next page">&#9654;</button>
-  <button id="skip" type="button">Skip</button>
-  <button id="home" type="button">Home</button>
-</div>
-<div id="flash"></div>
-<noscript>This reader needs JavaScript.</noscript>
-<script src="app.js"></script>
+<h1>e-reddit</h1>
+<p>Shows Reddit as black-on-white pages you turn, for e-ink screens. Works in Firefox on Android and desktop.</p>
+<ol>
+<li>Install the <a href="https://addons.mozilla.org/firefox/addon/violentmonkey/">Violentmonkey</a> add-on in Firefox.</li>
+<li>Open <a href="e-reddit.user.js">e-reddit.user.js</a> and confirm the installation.</li>
+<li>Go to <a href="https://www.reddit.com/">reddit.com</a>.</li>
+</ol>
+<p>Not affiliated with Reddit.</p>
 </body>
 </html>

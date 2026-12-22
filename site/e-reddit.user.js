@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         e-reddit
 // @namespace    https://frybear.github.io/e-reddit/
-// @version      0.1.0
+// @version      0.1.1
 // @description  Shows Reddit as black-on-white pages you turn, for e-ink screens
 // @match        https://reddit.com/*
 // @match        https://www.reddit.com/*
@@ -20,6 +20,8 @@
    It makes no requests of its own: "load more" scrolls or clicks the original page underneath. */
 (function () {
   'use strict';
+
+  const VERSION = '0.1.1';
 
   // ---------- which pages to redraw ----------
   const SORT = '(?:best|hot|new|top|rising|controversial)';
@@ -155,7 +157,8 @@
         el('div', { class: 'meta' }, [
           p.nsfw ? el('span', { class: 'tag' }, 'NSFW') : '', p.nsfw ? ' ' : '',
           p.sub ? link('/' + p.sub.replace(/^\//, ''), p.sub) : '',
-          ((t) => (t && p.sub ? ' · ' : '') + t)(dots([count(p.score, 'point'), count(p.comments, 'comment'), ago(p.time), /^self\./.test(p.domain || '') ? '' : p.domain])),
+          ((t) => (t && p.sub ? ' · ' : '') + t)(dots([count(p.score, 'point'), ago(p.time), /^self\./.test(p.domain || '') ? '' : p.domain])),
+          count(p.comments, 'comment') ? ' · ' : '', count(p.comments, 'comment') ? link(p.href, count(p.comments, 'comment')) : '',
         ]),
       ]),
     };
@@ -338,8 +341,8 @@ img { display: block; max-width: 100%; max-height: var(--img); margin: .5em auto
 .spoiler { background: #000; color: #000; } .spoiler.seen { background: #fff; outline: 1px dashed #000; }
 .meta { font: .78em/1.4 Helvetica, Arial, sans-serif; margin: 0 0 .5em; }
 .tag { border: 1px solid #000; padding: 0 .3em; }
-.post { border-bottom: 1px solid #000; padding: .6em 0 .5em; break-inside: avoid; }
-.post .title { font-weight: bold; text-decoration: none; display: inline-block; padding: .1em 0; }
+.post { border-bottom: 1px solid #000; padding: .4em 0 .5em; break-inside: avoid; }
+.post .title { font-weight: bold; text-decoration: none; display: block; padding: .3em 0; }
 .post .meta { margin: .2em 0 0; }
 .comment { margin: 0 0 .7em; }
 .reply { border-left: 2px solid #000; padding-left: .6em; }
@@ -450,8 +453,14 @@ input { display: block; width: 100%; font: 1em Helvetica, Arial, sans-serif; pad
   // ---------- keeping up with the original page ----------
   const made = new Map();
   let head = null, exhausted = false, loading = null;
+  // Reddit can swap in another page without reloading. This script is set up per page, so reload when that happens.
+  function movedOn() {
+    const now = location.pathname.replace(/\/+$/, '') || '/', id = (/\/comments\/(\w+)/.exec(now) || [])[1];
+    return postId || id ? id !== postId : now !== path;
+  }
   function scan() {
     if (!S.on || document.readyState === 'loading') return;
+    if (movedOn()) { location.reload(); return; }
     const h = postId ? postHead() : listingHead(), items = postId ? commentItems() : listingItems();
     if (!items.length && (postId ? !h : true)) return;
     const keep = cur === main && main.node.isConnected ? anchor() : null;
@@ -509,7 +518,7 @@ input { display: block; width: 100%; font: 1em Helvetica, Arial, sans-serif; pad
   // ---------- menu ----------
   function details() {
     const n = (q) => document.querySelectorAll(q).length;
-    return ['v0.1.0', location.hostname, postId ? 'post' : 'listing', 'shreddit-post ' + n('shreddit-post'), 'shreddit-comment ' + n('shreddit-comment'),
+    return ['v' + VERSION, location.hostname, postId ? 'post' : 'listing', 'shreddit-post ' + n('shreddit-post'), 'shreddit-comment ' + n('shreddit-comment'),
       'tree ' + n('shreddit-comment-tree'), 'thing ' + n('.thing'), 'post links ' + n('a[href*="/comments/"]'), 'shown ' + made.size, 'title "' + document.title.slice(0, 40) + '"'].join(', ');
   }
   function openMenu() {
@@ -569,6 +578,18 @@ input { display: block; width: 100%; font: 1em Helvetica, Arial, sans-serif; pad
     if (String(getSelection())) return;
     turn(e.clientX < ui.stage.clientWidth * 0.35 ? -1 : 1);
   });
+  // Reddit's own click handling would catch taps on the reader's links and change the page underneath it.
+  // This runs first, keeps the tap from Reddit, and opens the link with a full page load.
+  window.addEventListener('click', (e) => {
+    const trail = e.composedPath(), a = trail.includes(host) && trail.find((n) => n.tagName === 'A');
+    if (!a) return;
+    e.stopImmediatePropagation();
+    if (Date.now() - swiped < 400) { e.preventDefault(); return; }
+    if (a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    location.assign(a.href);
+  }, true);
+  window.addEventListener('popstate', () => setTimeout(scan, 0));
   window.addEventListener('keydown', (e) => {
     if (!S.on || e.ctrlKey || e.altKey || e.metaKey) return;
     if (typing()) { e.stopImmediatePropagation(); return; }
