@@ -13,5 +13,5 @@ It is read-only and needs no login. Favourites and settings stay in the browser.
 ## How it works
 
 `site/` is plain HTML, CSS and ES5 JavaScript with no build step. A push to `main` deploys it through
-`.github/workflows/pages.yml`. The browser requests Reddit's public `.json` pages directly. If Reddit blocks
-those requests, Settings accepts the address of a proxy, which must serve the same paths and send CORS headers.
+`.github/workflows/pages.yml`. The browser asks Reddit for its public `.json`
+pages, directly or through the small proxy in [`proxy/`](proxy/README.md), which is needed where Reddit blocks the browser.

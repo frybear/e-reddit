@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // Address of the proxy in proxy/, used unless Settings names another. Empty means ask Reddit directly.
+  var PROXY = '';
+
   // ---------- settings ----------
   var DEFAULTS = {
     size: 19, margin: 18, sans: false, images: true, flash: 0, csort: 'confidence', server: '',
@@ -131,10 +134,11 @@
   function api(path, params, cb) {
     var q = 'raw_json=1', k, url;
     for (k in params) if (params[k]) q += '&' + k + '=' + enc(params[k]);
-    url = (S.server || 'https://www.reddit.com') + path + '.json?' + q;
+    var server = S.server || PROXY;
+    url = (server || 'https://www.reddit.com') + path + '.json?' + q;
     xhr(url, function (err, d) {
       // status 0 is a network or CORS failure, where a script tag may still get through
-      if (err && !err.status && !S.server) jsonp(url, cb); else cb(err, d);
+      if (err && !err.status && !server) jsonp(url, cb); else cb(err, d);
     });
   }
   function explain(err) {
@@ -143,6 +147,7 @@
     if (c === 403) return 'Reddit refused this. The subreddit may be private, or Reddit may be blocking requests from this network.';
     if (c === 429) return 'Reddit says there have been too many requests. Wait a minute, then try again.';
     if (c >= 500) return 'Reddit is having trouble right now.';
+    if (S.server || PROXY) return 'Could not reach the proxy at ' + (S.server || PROXY) + '. Check that it is running and that the address in Settings is right.';
     return 'Could not reach Reddit. Check the Wi-Fi connection. If other sites work, Reddit may be blocking this ' +
       'browser; signing in at reddit.com in this browser, or turning off tracking protection, sometimes helps.';
   }
@@ -428,7 +433,7 @@
         return button(o[0], function () { S[prop] = o[1]; save(); cache = []; settings(key); }, S[prop] === o[1]);
       }))];
     }
-    var server = el('input', { type: 'text', value: S.server, placeholder: 'https://www.reddit.com', autocapitalize: 'off', 'aria-label': 'Reddit server address' });
+    var server = el('input', { type: 'text', value: S.server, placeholder: PROXY || 'https://www.reddit.com', autocapitalize: 'off', 'aria-label': 'Reddit server address' });
     v = view(key, 'Settings', [].concat(
       group('Text size', 'size', [['S', 16], ['M', 19], ['L', 23], ['XL', 28], ['XXL', 34]]),
       group('Typeface', 'sans', [['Serif', false], ['Sans', true]]),
@@ -437,7 +442,7 @@
       group('Comment order', 'csort', [['Best', 'confidence'], ['Top', 'top'], ['New', 'new'], ['Old', 'old']]),
       group('Black flash to clear ghosting', 'flash', [['Off', 0], ['Every page', 1], ['Every 5', 5], ['Every 10', 10]]),
       [el('h2', null, 'Reddit server (advanced)'),
-        el('p', null, 'Leave empty to talk to Reddit directly. If Reddit blocks this browser, enter the address of a proxy you trust.'),
+        el('p', null, 'If Reddit blocks this browser, enter the address of your proxy. Leave empty for the default.'),
         server,
         button('Save server', function () {
           var u = server.value.trim().replace(/\/+$/, '');
