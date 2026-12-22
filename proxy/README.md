@@ -24,6 +24,8 @@ nothing to enter in Settings. The computer must stay on. Don't expose the port t
 
 ## Reddit API credentials (optional)
 
-With a client ID and secret from https://www.reddit.com/prefs/apps, the proxy uses Reddit's official API, which is the
-most reliable route. Reddit may ask you to apply for access first. Set `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` as
+This only helps if you already have a Reddit app. Reddit reportedly stopped accepting new API requests on October 31, 2026,
+and plans to end public API access in March 2027.
+
+Existing credentials are listed at https://www.reddit.com/prefs/apps. Set `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` as
 Worker secrets (Settings > Variables and Secrets) or as environment variables for Node. Never commit them.
